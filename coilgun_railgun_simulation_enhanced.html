@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 코일건 & 레일건 시뮬레이터</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 배경 애니메이션 */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(ellipse at 20% 30%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 70%, rgba(255, 107, 107, 0.3) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(78, 205, 196, 0.2) 0%, transparent 50%);
+            animation: bgPulse 10s ease-in-out infinite;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(102, 126, 234, 0.5);
+            margin-bottom: 10px;
+            animation: titleGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+
+        header p {
+            font-size: 1.2em;
+            color: #a0aec0;
+            letter-spacing: 2px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .tab {
+            padding: 20px 50px;
+            font-size: 1.3em;
+            font-weight: 700;
+            cursor: pointer;
+            border: 3px solid transparent;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .tab:hover::before {
+            left: 100%;
+        }
+
+        .tab:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: #fff;
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.6);
+        }
+
+        .simulation-area {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .simulation-area.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .canvas-container {
+            background: rgba(0, 0, 0, 0.5);
+            border: 3px solid rgba(102, 126, 234, 0.5);
+            border-radius: 20px;
+            margin: 30px 0;
+            overflow: hidden;
+            box-shadow: 0 0 50px rgba(102, 126, 234, 0.3), inset 0 0 50px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .canvas-container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #667eea, #764ba2, #f093fb, #667eea);
+            border-radius: 20px;
+            z-index: -1;
+            animation: borderRotate 3s linear infinite;
+            background-size: 300% 300%;
+        }
+
+        @keyframes borderRotate {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            background: radial-gradient(ellipse at center, rgba(10, 14, 39, 0.9), rgba(5, 7, 20, 1));
+        }
+
+        .controls-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .control-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s;
+        }
+
+        .control-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            border-color: rgba(102, 126, 234, 0.6);
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 700;
+            font-size: 1.1em;
+            color: #a0aec0;
+        }
+
+        .value-display {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 25px;
+            font-weight: 900;
+            font-size: 1.2em;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.5);
+            min-width: 100px;
+            text-align: center;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            position: relative;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.8);
+            transition: all 0.3s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+            box-shadow: 0 0 30px rgba(102, 126, 234, 1);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.8);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 20px;
+            font-size: 1.3em;
+            font-weight: 900;
+            font-family: 'Orbitron', sans-serif;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-fire {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.5);
+        }
+
+        .btn-fire:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 40px rgba(255, 107, 107, 0.8);
+        }
+
+        .btn-reset {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+            color: white;
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.5);
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(78, 205, 196, 0.8);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #ffd93d, #f77f00);
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 217, 61, 0.5);
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(255, 217, 61, 0.8);
+        }
+
+        .stats-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 30px 0;
+        }
+
+        .stats-panel h3 {
+            font-size: 2em;
+            margin-bottom: 25px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #667eea, transparent);
+            animation: scanLine 2s linear infinite;
+        }
+
+        @keyframes scanLine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            border-color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #a0aec0;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 900;
+            background: linear-gradient(45deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: valueGlow 1.5s ease-in-out infinite;
+        }
+
+        @keyframes valueGlow {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+
+        .charging-bar {
+            width: 100%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 20px 0;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            position: relative;
+        }
+
+        .charging-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            border-radius: 15px;
+            transition: width 0.3s;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.8);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .charging-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: chargingShine 1.5s linear infinite;
+        }
+
+        @keyframes chargingShine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .charging-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+            z-index: 1;
+        }
+
+        .warning {
+            background: rgba(255, 107, 107, 0.2);
+            border: 2px solid #ff6b6b;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: warningPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes warningPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 107, 107, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(255, 107, 107, 0.6); }
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2.5em;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                width: 100%;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .controls-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 로딩 스피너 */
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(102, 126, 234, 0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    
+    <div class="container">
+        <header>
+            <h1>⚡ ELECTROMAGNETIC LAUNCHER ⚡</h1>
+            <p>COIL GUN & RAIL GUN SIMULATOR</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('coilgun', event)">
+                🔄 COIL GUN
+            </button>
+            <button class="tab" onclick="switchTab('railgun', event)">
+                ⚡ RAIL GUN
+            </button>
+        </div>
+
+        <!-- 코일건 시뮬레이션 -->
+        <div id="coilgun" class="simulation-area active">
+            <div class="warning">
+                <span style="font-size: 2em;">⚠️</span>
+                <div>
+                    <strong>ELECTROMAGNETIC COIL SYSTEM</strong><br>
+                    전자기 유도를 이용한 다단계 가속 시스템
+                </div>
+            </div>
+
+            <div class="charging-bar">
+                <div class="charging-fill" id="coilChargingBar"></div>
+                <div class="charging-text" id="coilChargingText">READY</div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="coilgunCanvas" width="1400" height="500"></canvas>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-card">
+                    <div class="control-group">
+                        <label>
+                            <span>COIL CURRENT (A)</span>
+                            <span class="value-display" id="coilCurrentValue">100</span>
+                        </label>
+                        <input type="range" id="coilCurrent" min="50" max="500" value="100" step="10">
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <span>COIL TURNS</span>
+                            <span class="value-display" id="coilTurnsValue">500</span>
+                        </label>
+                        <input type="range" id="coilTurns" min="100" max="1000" value="500" step="50">
+                    </div>
+                </div>
+
+                <div class="control-card">
+                    <div class="control-group">
+                        <label>
+                            <span>PROJECTILE MASS (g)</span>
+                            <span class="value-display" id="projectileMassValue">10</span>
+                        </label>
+                        <input type="range" id="projectileMass" min="5" max="50" value="10" step="1">
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <span>VOLTAGE (V)</span>
+                            <span class="value-display" id="voltageValue">300</span>
+                        </label>
+                        <input type="range" id="voltage" min="100" max="450" value="300" step="50">
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-fire" onclick="fireCoilgun()">🚀 FIRE!</button>
+                <button class="btn-reset" onclick="resetCoilgun()">🔄 RESET</button>
+                <button class="btn-stop" onclick="stopCoilgun()">⏹️ STOP</button>
+            </div>
+
+            <div class="stats-panel">
+                <h3>📊 SYSTEM STATUS</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">MAGNETIC FIELD</div>
+                        <div class="stat-value" id="coilMagneticField">0 mT</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">VELOCITY</div>
+                        <div class="stat-value" id="coilVelocity">0 m/s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">KINETIC ENERGY</div>
+                        <div class="stat-value" id="coilEnergy">0 J</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">EFFICIENCY</div>
+                        <div class="stat-value" id="coilEfficiency">0 %</div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6b6b;"></div>
+                        <span>PROJECTILE</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4ecdc4;"></div>
+                        <span>COIL ACTIVE</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #667eea;"></div>
+                        <span>MAGNETIC FIELD</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f093fb;"></div>
+                        <span>PARTICLE EFFECTS</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 레일건 시뮬레이션 -->
+        <div id="railgun" class="simulation-area">
+            <div class="warning">
+                <span style="font-size: 2em;">⚡</span>
+                <div>
+                    <strong>ELECTROMAGNETIC RAIL SYSTEM</strong><br>
+                    로렌츠 힘을 이용한 초고속 발사 시스템
+                </div>
+            </div>
+
+            <div class="charging-bar">
+                <div class="charging-fill" id="railChargingBar"></div>
+                <div class="charging-text" id="railChargingText">READY</div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="railgunCanvas" width="1400" height="500"></canvas>
+            </div>
+
+            <div class="controls-panel">
+                <div class="control-card">
+                    <div class="control-group">
+                        <label>
+                            <span>RAIL CURRENT (kA)</span>
+                            <span class="value-display" id="railCurrentValue">20</span>
+                        </label>
+                        <input type="range" id="railCurrent" min="5" max="50" value="20" step="1">
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <span>RAIL LENGTH (m)</span>
+                            <span class="value-display" id="railLengthValue">1.5</span>
+                        </label>
+                        <input type="range" id="railLength" min="0.5" max="3.0" value="1.5" step="0.1">
+                    </div>
+                </div>
+
+                <div class="control-card">
+                    <div class="control-group">
+                        <label>
+                            <span>RAIL DISTANCE (cm)</span>
+                            <span class="value-display" id="railDistanceValue">2.0</span>
+                        </label>
+                        <input type="range" id="railDistance" min="1.0" max="5.0" value="2.0" step="0.5">
+                    </div>
+
+                    <div class="control-group">
+                        <label>
+                            <span>PROJECTILE MASS (g)</span>
+                            <span class="value-display" id="railMassValue">10</span>
+                        </label>
+                        <input type="range" id="railMass" min="5" max="50" value="10" step="1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-fire" onclick="fireRailgun()">🚀 FIRE!</button>
+                <button class="btn-reset" onclick="resetRailgun()">🔄 RESET</button>
+                <button class="btn-stop" onclick="stopRailgun()">⏹️ STOP</button>
+            </div>
+
+            <div class="stats-panel">
+                <h3>📊 SYSTEM STATUS</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">LORENTZ FORCE</div>
+                        <div class="stat-value" id="railForce">0 kN</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">ACCELERATION</div>
+                        <div class="stat-value" id="railAcceleration">0 km/s²</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">VELOCITY</div>
+                        <div class="stat-value" id="railVelocity">0 m/s</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">KINETIC ENERGY</div>
+                        <div class="stat-value" id="railEnergy">0 kJ</div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6b6b;"></div>
+                        <span>ARMATURE</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffd93d;"></div>
+                        <span>RAIL (+)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #6bcf7f;"></div>
+                        <span>RAIL (-)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #667eea;"></div>
+                        <span>CURRENT FLOW</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 상수
+        const MU_0 = 4 * Math.PI * 1e-7;
+
+        // 파티클 클래스
+        class Particle {
+            constructor(x, y, color, vx = 0, vy = 0) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx + (Math.random() - 0.5) * 4;
+                this.vy = vy + (Math.random() - 0.5) * 4;
+                this.life = 1.0;
+                this.color = color;
+                this.size = Math.random() * 4 + 2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 0.02;
+                this.vy += 0.1; // 중력
+            }
+
+            draw(ctx) {
+                if (this.life <= 0) return;
+                
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 전기 아크 클래스
+        class ElectricArc {
+            constructor(x1, y1, x2, y2, color = '#00ffff') {
+                this.x1 = x1;
+                this.y1 = y1;
+                this.x2 = x2;
+                this.y2 = y2;
+                this.color = color;
+                this.life = 1.0;
+                this.segments = 8;
+            }
+
+            draw(ctx) {
+                if (this.life <= 0) return;
+
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = this.color;
+
+                ctx.beginPath();
+                ctx.moveTo(this.x1, this.y1);
+
+                for (let i = 1; i < this.segments; i++) {
+                    const t = i / this.segments;
+                    const x = this.x1 + (this.x2 - this.x1) * t;
+                    const y = this.y1 + (this.y2 - this.y1) * t;
+                    const offset = (Math.random() - 0.5) * 20;
+                    ctx.lineTo(x + offset, y + offset);
+                }
+
+                ctx.lineTo(this.x2, this.y2);
+                ctx.stroke();
+                ctx.restore();
+
+                this.life -= 0.1;
+            }
+        }
+
+        // 전역 변수
+        let coilgunAnimation = null;
+        let railgunAnimation = null;
+        let particles = [];
+        let electricArcs = [];
+
+        // 탭 전환
+        function switchTab(tab, event) {
+            const tabs = document.querySelectorAll('.tab');
+            const areas = document.querySelectorAll('.simulation-area');
+            
+            tabs.forEach(t => t.classList.remove('active'));
+            areas.forEach(a => a.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tab).classList.add('active');
+
+            // 캔버스 리셋
+            if (tab === 'coilgun') {
+                resetCoilgun();
+            } else {
+                resetRailgun();
+            }
+        }
+
+        // === 코일건 시뮬레이션 ===
+        const coilgunCanvas = document.getElementById('coilgunCanvas');
+        const coilgunCtx = coilgunCanvas.getContext('2d');
+
+        let coilgunState = {
+            projectileX: 100,
+            velocity: 0,
+            firing: false,
+            charging: false,
+            chargeLevel: 100,
+            currentCoil: 0,
+            time: 0,
+            trail: []
+        };
+
+        // 슬라이더 이벤트
+        ['coilCurrent', 'coilTurns', 'projectileMass', 'voltage'].forEach(id => {
+            document.getElementById(id).addEventListener('input', function(e) {
+                document.getElementById(id + 'Value').textContent = 
+                    id === 'voltage' || id === 'coilCurrent' ? e.target.value : 
+                    id === 'coilTurns' ? e.target.value : e.target.value;
+            });
+        });
+
+        function drawCoilgun() {
+            // 코일 위치 정의 (함수 전체에서 사용)
+            const coilPositions = [300, 650, 1000];
+            
+            // 배경 그라데이션
+            const gradient = coilgunCtx.createLinearGradient(0, 0, 0, coilgunCanvas.height);
+            gradient.addColorStop(0, 'rgba(10, 14, 39, 0.9)');
+            gradient.addColorStop(1, 'rgba(5, 7, 20, 1)');
+            coilgunCtx.fillStyle = gradient;
+            coilgunCtx.fillRect(0, 0, coilgunCanvas.width, coilgunCanvas.height);
+
+            // 그리드 효과
+            coilgunCtx.strokeStyle = 'rgba(102, 126, 234, 0.1)';
+            coilgunCtx.lineWidth = 1;
+            for (let i = 0; i < coilgunCanvas.width; i += 30) {
+                coilgunCtx.beginPath();
+                coilgunCtx.moveTo(i, 0);
+                coilgunCtx.lineTo(i, coilgunCanvas.height);
+                coilgunCtx.stroke();
+            }
+            for (let i = 0; i < coilgunCanvas.height; i += 30) {
+                coilgunCtx.beginPath();
+                coilgunCtx.moveTo(0, i);
+                coilgunCtx.lineTo(coilgunCanvas.width, i);
+                coilgunCtx.stroke();
+            }
+
+            // 발사관 (글로우 효과)
+            coilgunCtx.save();
+            coilgunCtx.shadowBlur = 20;
+            coilgunCtx.shadowColor = 'rgba(78, 205, 196, 0.5)';
+            
+            const barrelGradient = coilgunCtx.createLinearGradient(0, 220, 0, 280);
+            barrelGradient.addColorStop(0, 'rgba(78, 205, 196, 0.3)');
+            barrelGradient.addColorStop(0.5, 'rgba(78, 205, 196, 0.1)');
+            barrelGradient.addColorStop(1, 'rgba(78, 205, 196, 0.3)');
+            
+            coilgunCtx.fillStyle = barrelGradient;
+            coilgunCtx.fillRect(100, 220, 1200, 60);
+            
+            coilgunCtx.strokeStyle = 'rgba(78, 205, 196, 0.8)';
+            coilgunCtx.lineWidth = 3;
+            coilgunCtx.strokeRect(100, 220, 1200, 60);
+            coilgunCtx.restore();
+
+            // 코일들
+            coilPositions.forEach((pos, index) => {
+                // 발사체가 코일 중심에 도달하기 전까지만 활성화 (중심 = pos)
+                // 발사체가 코일 앞쪽 250px 안에 있고, 중심을 넘지 않았을 때만 ON
+                const distanceToCenter = pos - coilgunState.projectileX;
+                const isActive = coilgunState.firing && 
+                                coilgunState.currentCoil === index &&
+                                distanceToCenter > 0 && distanceToCenter < 250;
+
+                // 코일 본체
+                coilgunCtx.save();
+                if (isActive) {
+                    coilgunCtx.shadowBlur = 40;
+                    coilgunCtx.shadowColor = '#00ff88';
+                }
+
+                // 코일 링들
+                for (let i = 0; i < 8; i++) {
+                    const alpha = isActive ? 0.8 - i * 0.08 : 0.3 - i * 0.03;
+                    coilgunCtx.strokeStyle = isActive ? 
+                        `rgba(0, 255, 136, ${alpha})` : 
+                        `rgba(78, 205, 196, ${alpha})`;
+                    coilgunCtx.lineWidth = isActive ? 6 : 3;
+                    
+                    coilgunCtx.beginPath();
+                    coilgunCtx.arc(pos, 250, 80 - i * 8, 0, Math.PI * 2);
+                    coilgunCtx.stroke();
+                }
+
+                // 자기장 파동 효과
+                if (isActive) {
+                    for (let i = 0; i < 4; i++) {
+                        const wave = Math.sin(coilgunState.time * 0.15 + i) * 15;
+                        const alpha = 0.3 - i * 0.07;
+                        coilgunCtx.fillStyle = `rgba(149, 165, 255, ${alpha})`;
+                        coilgunCtx.beginPath();
+                        coilgunCtx.arc(pos, 250, 100 + i * 25 + wave, 0, Math.PI * 2);
+                        coilgunCtx.fill();
+                    }
+
+                    // 전기 아크 생성
+                    if (Math.random() < 0.3) {
+                        electricArcs.push(new ElectricArc(
+                            pos - 60, 250 - 60,
+                            pos + 60, 250 + 60,
+                            '#00ffff'
+                        ));
+                    }
+                }
+
+                coilgunCtx.restore();
+
+                // 코일 레이블
+                coilgunCtx.fillStyle = isActive ? '#00ff88' : '#4ecdc4';
+                coilgunCtx.font = 'bold 18px Orbitron';
+                coilgunCtx.textAlign = 'center';
+                coilgunCtx.fillText(`COIL ${index + 1}`, pos, 380);
+                
+                if (isActive) {
+                    coilgunCtx.fillStyle = '#00ff88';
+                    coilgunCtx.font = 'bold 14px Orbitron';
+                    coilgunCtx.fillText('ACTIVE', pos, 400);
+                } else if (coilgunState.firing && index === coilgunState.currentCoil) {
+                    coilgunCtx.fillStyle = '#ff6b6b';
+                    coilgunCtx.font = 'bold 14px Orbitron';
+                    coilgunCtx.fillText('OFF', pos, 400);
+                }
+
+                // 코일 중심선 표시 (전류 차단 지점)
+                coilgunCtx.save();
+                coilgunCtx.strokeStyle = isActive ? 'rgba(255, 0, 0, 0.5)' : 'rgba(78, 205, 196, 0.3)';
+                coilgunCtx.lineWidth = 2;
+                coilgunCtx.setLineDash([5, 5]);
+                coilgunCtx.beginPath();
+                coilgunCtx.moveTo(pos, 180);
+                coilgunCtx.lineTo(pos, 320);
+                coilgunCtx.stroke();
+                coilgunCtx.setLineDash([]);
+                
+                // "중심" 레이블
+                coilgunCtx.fillStyle = isActive ? 'rgba(255, 0, 0, 0.7)' : 'rgba(78, 205, 196, 0.5)';
+                coilgunCtx.font = 'bold 12px Orbitron';
+                coilgunCtx.fillText('CENTER', pos, 170);
+                coilgunCtx.restore();
+            });
+
+            // 발사체 트레일
+            coilgunState.trail.forEach((pos, i) => {
+                const alpha = i / coilgunState.trail.length;
+                coilgunCtx.fillStyle = `rgba(255, 107, 107, ${alpha * 0.5})`;
+                coilgunCtx.beginPath();
+                coilgunCtx.arc(pos.x, pos.y, 12 * alpha, 0, Math.PI * 2);
+                coilgunCtx.fill();
+            });
+
+            // 발사체 (글로우 효과)
+            coilgunCtx.save();
+            coilgunCtx.shadowBlur = 30;
+            coilgunCtx.shadowColor = '#ff6b6b';
+            
+            const projectileGradient = coilgunCtx.createRadialGradient(
+                coilgunState.projectileX, 250, 0,
+                coilgunState.projectileX, 250, 20
+            );
+            projectileGradient.addColorStop(0, '#ff6b6b');
+            projectileGradient.addColorStop(0.5, '#ee5a6f');
+            projectileGradient.addColorStop(1, '#cc0000');
+            
+            coilgunCtx.fillStyle = projectileGradient;
+            coilgunCtx.beginPath();
+            coilgunCtx.arc(coilgunState.projectileX, 250, 20, 0, Math.PI * 2);
+            coilgunCtx.fill();
+            
+            coilgunCtx.strokeStyle = '#ffaa00';
+            coilgunCtx.lineWidth = 3;
+            coilgunCtx.stroke();
+            coilgunCtx.restore();
+
+            // 속도 벡터
+            if (coilgunState.velocity > 0) {
+                const arrowLength = Math.min(coilgunState.velocity * 3, 100);
+                coilgunCtx.save();
+                coilgunCtx.strokeStyle = '#ff6b6b';
+                coilgunCtx.lineWidth = 4;
+                coilgunCtx.shadowBlur = 20;
+                coilgunCtx.shadowColor = '#ff6b6b';
+                
+                coilgunCtx.beginPath();
+                coilgunCtx.moveTo(coilgunState.projectileX + 25, 250);
+                coilgunCtx.lineTo(coilgunState.projectileX + 25 + arrowLength, 250);
+                coilgunCtx.stroke();
+                
+                // 화살표
+                coilgunCtx.fillStyle = '#ff6b6b';
+                coilgunCtx.beginPath();
+                coilgunCtx.moveTo(coilgunState.projectileX + 25 + arrowLength, 250);
+                coilgunCtx.lineTo(coilgunState.projectileX + 15 + arrowLength, 245);
+                coilgunCtx.lineTo(coilgunState.projectileX + 15 + arrowLength, 255);
+                coilgunCtx.closePath();
+                coilgunCtx.fill();
+                
+                coilgunCtx.restore();
+            }
+
+            // 파티클 및 전기 아크 그리기
+            particles = particles.filter(p => {
+                p.update();
+                p.draw(coilgunCtx);
+                return p.life > 0;
+            });
+
+            electricArcs = electricArcs.filter(arc => {
+                arc.draw(coilgunCtx);
+                return arc.life > 0;
+            });
+
+            // HUD 정보
+            coilgunCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            coilgunCtx.fillRect(10, 10, 300, 140);
+            coilgunCtx.strokeStyle = '#667eea';
+            coilgunCtx.lineWidth = 2;
+            coilgunCtx.strokeRect(10, 10, 300, 140);
+
+            coilgunCtx.fillStyle = '#4ecdc4';
+            coilgunCtx.font = 'bold 16px Orbitron';
+            coilgunCtx.textAlign = 'left';
+            coilgunCtx.fillText(`POSITION: ${Math.round(coilgunState.projectileX - 100)} px`, 20, 35);
+            coilgunCtx.fillText(`VELOCITY: ${coilgunState.velocity.toFixed(1)} m/s`, 20, 60);
+            coilgunCtx.fillText(`CURRENT COIL: ${coilgunState.currentCoil + 1}`, 20, 85);
+            
+            if (coilgunState.firing) {
+                const currentCoilPos = coilPositions[coilgunState.currentCoil];
+                const dist = currentCoilPos - coilgunState.projectileX;
+                coilgunCtx.fillText(`DISTANCE TO CENTER: ${Math.round(dist)} px`, 20, 110);
+                
+                const coilStatus = (dist > 0 && dist < 250) ? 'ON' : 'OFF';
+                coilgunCtx.fillStyle = coilStatus === 'ON' ? '#00ff88' : '#ff6b6b';
+                coilgunCtx.fillText(`STATUS: ${coilStatus}`, 20, 135);
+            } else {
+                coilgunCtx.fillText(`STATUS: READY`, 20, 110);
+            }
+        }
+
+        function updateCoilgun() {
+            if (!coilgunState.firing) return;
+
+            const coilPositions = [300, 650, 1000];
+            const current = parseFloat(document.getElementById('coilCurrent').value);
+            const turns = parseFloat(document.getElementById('coilTurns').value);
+            const mass = parseFloat(document.getElementById('projectileMass').value) / 1000;
+
+            // 현재 활성 코일 결정 및 전환
+            // 발사체가 현재 코일의 중심을 지나면 다음 코일로 전환
+            for (let i = 0; i < coilPositions.length; i++) {
+                // 발사체가 아직 이 코일의 중심에 도달하지 않았다면
+                if (coilgunState.projectileX < coilPositions[i]) {
+                    if (coilgunState.currentCoil !== i) {
+                        coilgunState.currentCoil = i;
+                        // 새 코일 활성화 시 파티클 폭발
+                        for (let j = 0; j < 20; j++) {
+                            particles.push(new Particle(
+                                coilPositions[i], 250,
+                                ['#00ff88', '#4ecdc4', '#667eea'][Math.floor(Math.random() * 3)],
+                                (Math.random() - 0.5) * 8,
+                                (Math.random() - 0.5) * 8
+                            ));
+                        }
+                    }
+                    break;
+                }
+            }
+
+            // 물리 계산 - 현재 코일이 활성화되어 있을 때만 힘 작용
+            const currentCoilPos = coilPositions[coilgunState.currentCoil];
+            const distanceToCenter = currentCoilPos - coilgunState.projectileX;
+            const isCoilActive = distanceToCenter > 0 && distanceToCenter < 250;
+            
+            // 자기장 계산 (항상 수행하여 통계에 표시)
+            const B = MU_0 * (turns / 0.1) * current;
+            
+            if (isCoilActive) {
+                const force = 0.5 * B * B / MU_0 * 0.0001;
+                const acceleration = force / mass;
+                coilgunState.velocity += acceleration * 0.016;
+            }
+            coilgunState.projectileX += coilgunState.velocity * 0.5;
+            coilgunState.velocity *= 0.99;
+
+            // 트레일 추가
+            coilgunState.trail.push({x: coilgunState.projectileX, y: 250});
+            if (coilgunState.trail.length > 30) {
+                coilgunState.trail.shift();
+            }
+
+            // 파티클 생성
+            if (coilgunState.velocity > 5 && Math.random() < 0.5) {
+                particles.push(new Particle(
+                    coilgunState.projectileX - 15, 250,
+                    ['#ff6b6b', '#f093fb'][Math.floor(Math.random() * 2)],
+                    -coilgunState.velocity * 0.3,
+                    (Math.random() - 0.5) * 2
+                ));
+            }
+
+            coilgunState.time++;
+
+            // 종료 조건
+            if (coilgunState.projectileX > 1300) {
+                // 폭발 효과
+                for (let i = 0; i < 50; i++) {
+                    particles.push(new Particle(
+                        coilgunState.projectileX, 250,
+                        ['#ff6b6b', '#ffd93d', '#f093fb'][Math.floor(Math.random() * 3)],
+                        (Math.random() - 0.5) * 15,
+                        (Math.random() - 0.5) * 15
+                    ));
+                }
+                coilgunState.firing = false;
+                document.getElementById('coilChargingText').textContent = 'COMPLETE';
+            }
+
+            updateCoilgunStats(B, mass);
+            drawCoilgun();
+
+            if (coilgunState.firing) {
+                coilgunAnimation = requestAnimationFrame(updateCoilgun);
+            }
+        }
+
+        function updateCoilgunStats(B, mass) {
+            const voltage = parseFloat(document.getElementById('voltage').value);
+            const capacitance = 2200e-6;
+            const storedEnergy = 0.5 * capacitance * voltage * voltage;
+            const kineticEnergy = 0.5 * mass * coilgunState.velocity * coilgunState.velocity;
+            const efficiency = Math.min((kineticEnergy / storedEnergy) * 100, 99.9);
+
+            document.getElementById('coilMagneticField').textContent = (B * 1000).toFixed(1) + ' mT';
+            document.getElementById('coilVelocity').textContent = coilgunState.velocity.toFixed(1) + ' m/s';
+            document.getElementById('coilEnergy').textContent = kineticEnergy.toFixed(2) + ' J';
+            document.getElementById('coilEfficiency').textContent = efficiency.toFixed(2) + ' %';
+
+            // 충전 바 업데이트
+            const chargePercent = Math.min((coilgunState.projectileX - 100) / 1200 * 100, 100);
+            document.getElementById('coilChargingBar').style.width = chargePercent + '%';
+        }
+
+        function fireCoilgun() {
+            if (coilgunState.firing) return;
+
+            // 충전 애니메이션
+            document.getElementById('coilChargingText').textContent = 'CHARGING...';
+            document.getElementById('coilChargingBar').style.width = '0%';
+            
+            setTimeout(() => {
+                document.getElementById('coilChargingText').textContent = 'FIRING!';
+                
+                coilgunState = {
+                    projectileX: 100,
+                    velocity: 0,
+                    firing: true,
+                    currentCoil: 0,
+                    time: 0,
+                    trail: []
+                };
+
+                // 초기 폭발
+                for (let i = 0; i < 30; i++) {
+                    particles.push(new Particle(
+                        100, 250,
+                        ['#ff6b6b', '#ffd93d'][Math.floor(Math.random() * 2)],
+                        Math.random() * 5,
+                        (Math.random() - 0.5) * 5
+                    ));
+                }
+
+                updateCoilgun();
+            }, 500);
+        }
+
+        function resetCoilgun() {
+            stopCoilgun();
+            coilgunState = {
+                projectileX: 100,
+                velocity: 0,
+                firing: false,
+                currentCoil: 0,
+                time: 0,
+                trail: []
+            };
+            particles = [];
+            electricArcs = [];
+            drawCoilgun();
+            
+            document.getElementById('coilMagneticField').textContent = '0 mT';
+            document.getElementById('coilVelocity').textContent = '0 m/s';
+            document.getElementById('coilEnergy').textContent = '0 J';
+            document.getElementById('coilEfficiency').textContent = '0 %';
+            document.getElementById('coilChargingBar').style.width = '0%';
+            document.getElementById('coilChargingText').textContent = 'READY';
+        }
+
+        function stopCoilgun() {
+            coilgunState.firing = false;
+            if (coilgunAnimation) {
+                cancelAnimationFrame(coilgunAnimation);
+                coilgunAnimation = null;
+            }
+        }
+
+        // === 레일건 시뮬레이션 ===
+        const railgunCanvas = document.getElementById('railgunCanvas');
+        const railgunCtx = railgunCanvas.getContext('2d');
+
+        let railgunState = {
+            projectileX: 150,
+            velocity: 0,
+            firing: false,
+            time: 0,
+            trail: []
+        };
+
+        ['railCurrent', 'railLength', 'railDistance', 'railMass'].forEach(id => {
+            document.getElementById(id).addEventListener('input', function(e) {
+                const value = parseFloat(e.target.value);
+                document.getElementById(id + 'Value').textContent = 
+                    (id === 'railLength' || id === 'railDistance') ? value.toFixed(1) : value;
+            });
+        });
+
+        function drawRailgun() {
+            // 배경
+            const gradient = railgunCtx.createLinearGradient(0, 0, 0, railgunCanvas.height);
+            gradient.addColorStop(0, 'rgba(10, 14, 39, 0.9)');
+            gradient.addColorStop(1, 'rgba(5, 7, 20, 1)');
+            railgunCtx.fillStyle = gradient;
+            railgunCtx.fillRect(0, 0, railgunCanvas.width, railgunCanvas.height);
+
+            // 그리드
+            railgunCtx.strokeStyle = 'rgba(102, 126, 234, 0.1)';
+            railgunCtx.lineWidth = 1;
+            for (let i = 0; i < railgunCanvas.width; i += 30) {
+                railgunCtx.beginPath();
+                railgunCtx.moveTo(i, 0);
+                railgunCtx.lineTo(i, railgunCanvas.height);
+                railgunCtx.stroke();
+            }
+
+            const railY1 = 200;
+            const railY2 = 300;
+            const railLength = 1100;
+
+            // 레일 글로우
+            railgunCtx.save();
+            
+            // 상단 레일 (양극)
+            railgunCtx.shadowBlur = 30;
+            railgunCtx.shadowColor = 'rgba(255, 217, 61, 0.8)';
+            
+            const topRailGradient = railgunCtx.createLinearGradient(0, railY1, 0, railY1 + 20);
+            topRailGradient.addColorStop(0, 'rgba(255, 217, 61, 0.9)');
+            topRailGradient.addColorStop(0.5, 'rgba(255, 170, 0, 0.9)');
+            topRailGradient.addColorStop(1, 'rgba(255, 217, 61, 0.9)');
+            
+            railgunCtx.fillStyle = topRailGradient;
+            railgunCtx.fillRect(150, railY1, railLength, 20);
+            
+            // 하단 레일 (음극)
+            railgunCtx.shadowColor = 'rgba(107, 207, 127, 0.8)';
+            
+            const bottomRailGradient = railgunCtx.createLinearGradient(0, railY2, 0, railY2 + 20);
+            bottomRailGradient.addColorStop(0, 'rgba(107, 207, 127, 0.9)');
+            bottomRailGradient.addColorStop(0.5, 'rgba(46, 204, 113, 0.9)');
+            bottomRailGradient.addColorStop(1, 'rgba(107, 207, 127, 0.9)');
+            
+            railgunCtx.fillStyle = bottomRailGradient;
+            railgunCtx.fillRect(150, railY2, railLength, 20);
+            
+            railgunCtx.restore();
+
+            // 전류 흐름 애니메이션
+            if (railgunState.firing) {
+                railgunCtx.save();
+                railgunCtx.shadowBlur = 25;
+                railgunCtx.shadowColor = '#00ffff';
+                railgunCtx.strokeStyle = '#00ffff';
+                railgunCtx.lineWidth = 4;
+                
+                // 상단 레일 전류
+                for (let i = 0; i < 15; i++) {
+                    const offset = (railgunState.time * 8 + i * 70) % railLength;
+                    if (offset < railgunState.projectileX - 150) {
+                        railgunCtx.beginPath();
+                        railgunCtx.moveTo(150 + offset, railY1 + 10);
+                        railgunCtx.lineTo(150 + offset + 50, railY1 + 10);
+                        railgunCtx.stroke();
+                        
+                        railgunCtx.fillStyle = '#00ffff';
+                        railgunCtx.beginPath();
+                        railgunCtx.moveTo(150 + offset + 50, railY1 + 10);
+                        railgunCtx.lineTo(150 + offset + 40, railY1 + 5);
+                        railgunCtx.lineTo(150 + offset + 40, railY1 + 15);
+                        railgunCtx.closePath();
+                        railgunCtx.fill();
+                    }
+                }
+
+                // 자기장 라인
+                for (let i = 0; i < 10; i++) {
+                    const y = railY1 + 30 + i * 10;
+                    const alpha = 0.6 - i * 0.05;
+                    railgunCtx.strokeStyle = `rgba(102, 126, 234, ${alpha})`;
+                    railgunCtx.lineWidth = 2;
+                    railgunCtx.beginPath();
+                    railgunCtx.moveTo(150, y + Math.sin(railgunState.time * 0.1 + i) * 3);
+                    railgunCtx.lineTo(railgunState.projectileX, y + Math.sin(railgunState.time * 0.1 + i) * 3);
+                    railgunCtx.stroke();
+                }
+
+                // 전기 아크
+                if (Math.random() < 0.2) {
+                    electricArcs.push(new ElectricArc(
+                        railgunState.projectileX - 20, railY1 + 20,
+                        railgunState.projectileX - 20, railY2,
+                        '#00ffff'
+                    ));
+                }
+                
+                railgunCtx.restore();
+            }
+
+            // 발사체 트레일
+            railgunState.trail.forEach((pos, i) => {
+                const alpha = i / railgunState.trail.length;
+                railgunCtx.fillStyle = `rgba(255, 107, 107, ${alpha * 0.6})`;
+                railgunCtx.fillRect(pos.x - 15, railY1 + 20, 30 * alpha, railY2 - railY1 - 20);
+            });
+
+            // 발사체 (아마추어)
+            railgunCtx.save();
+            railgunCtx.shadowBlur = 40;
+            railgunCtx.shadowColor = '#ff6b6b';
+            
+            const armatureGradient = railgunCtx.createLinearGradient(
+                railgunState.projectileX - 20, railY1 + 20,
+                railgunState.projectileX + 20, railY2
+            );
+            armatureGradient.addColorStop(0, '#ff6b6b');
+            armatureGradient.addColorStop(0.5, '#ee5a6f');
+            armatureGradient.addColorStop(1, '#cc0000');
+            
+            railgunCtx.fillStyle = armatureGradient;
+            railgunCtx.fillRect(railgunState.projectileX - 20, railY1 + 20, 40, railY2 - railY1 - 20);
+            
+            railgunCtx.strokeStyle = '#ffaa00';
+            railgunCtx.lineWidth = 4;
+            railgunCtx.strokeRect(railgunState.projectileX - 20, railY1 + 20, 40, railY2 - railY1 - 20);
+            
+            // 발사체 전류
+            if (railgunState.firing) {
+                railgunCtx.strokeStyle = '#ffff00';
+                railgunCtx.lineWidth = 6;
+                railgunCtx.shadowColor = '#ffff00';
+                railgunCtx.shadowBlur = 30;
+                
+                for (let i = 0; i < 5; i++) {
+                    railgunCtx.beginPath();
+                    railgunCtx.moveTo(railgunState.projectileX + (Math.random() - 0.5) * 10, railY1 + 20);
+                    railgunCtx.lineTo(railgunState.projectileX + (Math.random() - 0.5) * 10, railY2);
+                    railgunCtx.stroke();
+                }
+            }
+            
+            railgunCtx.restore();
+
+            // 로렌츠 힘 벡터
+            if (railgunState.velocity > 0) {
+                const arrowLength = Math.min(railgunState.velocity * 1.5, 150);
+                railgunCtx.save();
+                railgunCtx.strokeStyle = '#ff0000';
+                railgunCtx.lineWidth = 6;
+                railgunCtx.shadowBlur = 25;
+                railgunCtx.shadowColor = '#ff0000';
+                
+                railgunCtx.beginPath();
+                railgunCtx.moveTo(railgunState.projectileX + 30, 250);
+                railgunCtx.lineTo(railgunState.projectileX + 30 + arrowLength, 250);
+                railgunCtx.stroke();
+                
+                railgunCtx.fillStyle = '#ff0000';
+                railgunCtx.beginPath();
+                railgunCtx.moveTo(railgunState.projectileX + 30 + arrowLength, 250);
+                railgunCtx.lineTo(railgunState.projectileX + 20 + arrowLength, 242);
+                railgunCtx.lineTo(railgunState.projectileX + 20 + arrowLength, 258);
+                railgunCtx.closePath();
+                railgunCtx.fill();
+                
+                railgunCtx.fillStyle = '#fff';
+                railgunCtx.font = 'bold 18px Orbitron';
+                railgunCtx.textAlign = 'center';
+                railgunCtx.fillText('F', railgunState.projectileX + 35 + arrowLength/2, 235);
+                
+                railgunCtx.restore();
+            }
+
+            // 파티클 및 전기 아크
+            particles = particles.filter(p => {
+                p.update();
+                p.draw(railgunCtx);
+                return p.life > 0;
+            });
+
+            electricArcs = electricArcs.filter(arc => {
+                arc.draw(railgunCtx);
+                return arc.life > 0;
+            });
+
+            // 레일 레이블
+            railgunCtx.save();
+            railgunCtx.shadowBlur = 15;
+            railgunCtx.shadowColor = '#ffd93d';
+            railgunCtx.fillStyle = '#ffd93d';
+            railgunCtx.font = 'bold 20px Orbitron';
+            railgunCtx.textAlign = 'left';
+            railgunCtx.fillText('RAIL (+)', 40, railY1 + 15);
+            
+            railgunCtx.shadowColor = '#6bcf7f';
+            railgunCtx.fillStyle = '#6bcf7f';
+            railgunCtx.fillText('RAIL (-)', 40, railY2 + 15);
+            railgunCtx.restore();
+
+            // HUD
+            railgunCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            railgunCtx.fillRect(10, 10, 300, 100);
+            railgunCtx.strokeStyle = '#667eea';
+            railgunCtx.lineWidth = 2;
+            railgunCtx.strokeRect(10, 10, 300, 100);
+
+            railgunCtx.fillStyle = '#4ecdc4';
+            railgunCtx.font = 'bold 16px Orbitron';
+            railgunCtx.textAlign = 'left';
+            railgunCtx.fillText(`POSITION: ${Math.round(railgunState.projectileX - 150)} px`, 20, 35);
+            railgunCtx.fillText(`VELOCITY: ${railgunState.velocity.toFixed(1)} m/s`, 20, 60);
+            railgunCtx.fillText(`STATUS: ${railgunState.firing ? 'ACCELERATING' : 'READY'}`, 20, 85);
+        }
+
+        function updateRailgun() {
+            if (!railgunState.firing) return;
+
+            const current = parseFloat(document.getElementById('railCurrent').value) * 1000;
+            const length = parseFloat(document.getElementById('railLength').value);
+            const distance = parseFloat(document.getElementById('railDistance').value) / 100;
+            const mass = parseFloat(document.getElementById('railMass').value) / 1000;
+
+            // 로렌츠 힘
+            const force = (MU_0 * current * current * length) / (2 * Math.PI * distance);
+            const acceleration = force / mass;
+            
+            railgunState.velocity += acceleration * 0.001;
+            railgunState.projectileX += railgunState.velocity * 0.15;
+
+            // 트레일
+            railgunState.trail.push({x: railgunState.projectileX, y: 250});
+            if (railgunState.trail.length > 40) {
+                railgunState.trail.shift();
+            }
+
+            // 파티클
+            if (railgunState.velocity > 10 && Math.random() < 0.6) {
+                particles.push(new Particle(
+                    railgunState.projectileX - 25, 250,
+                    ['#00ffff', '#667eea', '#f093fb'][Math.floor(Math.random() * 3)],
+                    -railgunState.velocity * 0.2,
+                    (Math.random() - 0.5) * 3
+                ));
+            }
+
+            railgunState.time++;
+
+            // 종료
+            if (railgunState.projectileX > 1250) {
+                // 대폭발
+                for (let i = 0; i < 80; i++) {
+                    particles.push(new Particle(
+                        railgunState.projectileX, 250,
+                        ['#ff6b6b', '#ffd93d', '#00ffff', '#f093fb'][Math.floor(Math.random() * 4)],
+                        (Math.random() - 0.5) * 20,
+                        (Math.random() - 0.5) * 20
+                    ));
+                }
+                railgunState.firing = false;
+                document.getElementById('railChargingText').textContent = 'IMPACT!';
+            }
+
+            updateRailgunStats(force, acceleration, mass);
+            drawRailgun();
+
+            if (railgunState.firing) {
+                railgunAnimation = requestAnimationFrame(updateRailgun);
+            }
+        }
+
+        function updateRailgunStats(force, acceleration, mass) {
+            const kineticEnergy = 0.5 * mass * railgunState.velocity * railgunState.velocity;
+
+            document.getElementById('railForce').textContent = (force / 1000).toFixed(1) + ' kN';
+            document.getElementById('railAcceleration').textContent = (acceleration / 1000).toFixed(0) + ' km/s²';
+            document.getElementById('railVelocity').textContent = railgunState.velocity.toFixed(1) + ' m/s';
+            document.getElementById('railEnergy').textContent = kineticEnergy.toFixed(2) + ' kJ';
+
+            const chargePercent = Math.min((railgunState.projectileX - 150) / 1100 * 100, 100);
+            document.getElementById('railChargingBar').style.width = chargePercent + '%';
+        }
+
+        function fireRailgun() {
+            if (railgunState.firing) return;
+
+            document.getElementById('railChargingText').textContent = 'CHARGING...';
+            document.getElementById('railChargingBar').style.width = '0%';
+            
+            setTimeout(() => {
+                document.getElementById('railChargingText').textContent = 'FIRING!';
+                
+                railgunState = {
+                    projectileX: 150,
+                    velocity: 0,
+                    firing: true,
+                    time: 0,
+                    trail: []
+                };
+
+                // 초기 스파크
+                for (let i = 0; i < 40; i++) {
+                    particles.push(new Particle(
+                        150, 250,
+                        ['#00ffff', '#ffd93d'][Math.floor(Math.random() * 2)],
+                        Math.random() * 8,
+                        (Math.random() - 0.5) * 8
+                    ));
+                }
+
+                updateRailgun();
+            }, 500);
+        }
+
+        function resetRailgun() {
+            stopRailgun();
+            railgunState = {
+                projectileX: 150,
+                velocity: 0,
+                firing: false,
+                time: 0,
+                trail: []
+            };
+            particles = [];
+            electricArcs = [];
+            drawRailgun();
+            
+            document.getElementById('railForce').textContent = '0 kN';
+            document.getElementById('railAcceleration').textContent = '0 km/s²';
+            document.getElementById('railVelocity').textContent = '0 m/s';
+            document.getElementById('railEnergy').textContent = '0 kJ';
+            document.getElementById('railChargingBar').style.width = '0%';
+            document.getElementById('railChargingText').textContent = 'READY';
+        }
+
+        function stopRailgun() {
+            railgunState.firing = false;
+            if (railgunAnimation) {
+                cancelAnimationFrame(railgunAnimation);
+                railgunAnimation = null;
+            }
+        }
+
+        // 초기화
+        drawCoilgun();
+        drawRailgun();
+    </script>
+</body>
+</html>
